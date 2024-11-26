@@ -3,12 +3,75 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="护腰使者—by 程序员七平" Height="200" Width="350"
         WindowStartupLocation="CenterScreen"
-        Icon="Resources/icon.ico">
-    <Grid Margin="20">
-        <Label x:Name="WorkTimeLabel" 
-               Content="已工作时长：00:00" 
-               FontSize="24" 
-               HorizontalAlignment="Center" 
-               VerticalAlignment="Center"/>
-    </Grid>
+        Icon="Resources/icon.ico"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="White"
+        BorderThickness="1"
+        BorderBrush="#E1E1E1">
+    <Window.Resources>
+        <DropShadowEffect x:Key="WindowShadow" 
+                         BlurRadius="10" 
+                         ShadowDepth="0" 
+                         Opacity="0.2"
+                         Color="#000000"/>
+        <Style x:Key="CloseButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="#666666"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" 
+                                Background="{TemplateBinding Background}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
+                            <ContentPresenter HorizontalAlignment="Center" 
+                                    VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#EC4141"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" Value="#D73535"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="LargeLabel" TargetType="Label">
+            <Setter Property="FontSize" Value="24"/>
+            <Setter Property="FontFamily" Value="Microsoft YaHei"/>
+            <Setter Property="Foreground" Value="#333333"/>
+        </Style>
+    </Window.Resources>
+    <Border CornerRadius="8" Effect="{StaticResource WindowShadow}">
+        <Grid>
+            <!-- 标题栏 -->
+            <Grid Height="32" VerticalAlignment="Top" Background="Transparent" MouseLeftButtonDown="DragWindow">
+                <TextBlock Text="护腰使者—by 程序员七平" 
+                          VerticalAlignment="Center" 
+                          Margin="12,0,0,0"/>
+                <Button Content="✕" 
+                        Width="46" Height="32"
+                        HorizontalAlignment="Right"
+                        Style="{StaticResource CloseButtonStyle}"
+                        Click="CloseWindow"/>
+            </Grid>
+            
+            <!-- 内容区域 -->
+            <Grid Margin="20,32,20,20">
+                <Label x:Name="WorkTimeLabel" 
+                       Content="已工作时长：00:00" 
+                       FontSize="24" 
+                       FontFamily="Microsoft YaHei"
+                       Foreground="#333333"
+                       HorizontalAlignment="Center" 
+                       VerticalAlignment="Center"/>
+            </Grid>
+        </Grid>
+    </Border>
 </Window> 

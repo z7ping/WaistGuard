@@ -4,8 +4,16 @@
    <TargetFramework>net8.0-windows</TargetFramework>
    <Nullable>enable</Nullable>
    <UseWPF>true</UseWPF>
-   <UseWindowsForms>true</UseWindowsForms>
    <ApplicationManifest>app.manifest</ApplicationManifest>
+   <AssemblyName>护腰神器v1.0</AssemblyName>
+   <DebugType>none</DebugType>
+   <DebugSymbols>false</DebugSymbols>
+   <PublishReadyToRun>true</PublishReadyToRun>
+   <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+   <SelfContained>false</SelfContained>
+   <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+   <Optimize>true</Optimize>
+   <PublishSingleFile>true</PublishSingleFile>
  </PropertyGroup>
   <ItemGroup>
    <Resource Include="Resources\icon.ico" />

@@ -7,12 +7,15 @@ namespace WaistGuard
     public partial class PreRestWindow : Window
     {
         private DispatcherTimer? timer;
-        private int remainingSeconds = 30;
+        private int remainingSeconds = 10;
         public bool IsDelayed { get; private set; }
+        private bool isManualTriggered;
 
-        public PreRestWindow()
+        public PreRestWindow(bool isManual = false)
         {
             InitializeComponent();
+            isManualTriggered = isManual;
+            remainingSeconds = isManual ? 5 : 10;
             
             timer = new DispatcherTimer
             {
@@ -37,10 +40,29 @@ namespace WaistGuard
 
         private void UpdateCountdown()
         {
-            CountdownText.Text = $"即将开始休息：{remainingSeconds}秒";
+            var minutes = remainingSeconds / 60;
+            var seconds = remainingSeconds % 60;
+            CountdownText.Text = isManualTriggered ? 
+                $"即将开始休息：{minutes}:{seconds:D2}" :
+                $"工作时间到了，{minutes}:{seconds:D2}后开始休息";
         }
 
         private void DelayButton_Click(object sender, RoutedEventArgs e)
+        {
+            IsDelayed = true;
+            timer?.Stop();
+            this.Close();
+        }
+
+        private void DragWindow(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (e.LeftButton == System.Windows.Input.MouseButtonState.Pressed)
+            {
+                DragMove();
+            }
+        }
+
+        private void CloseWindow(object sender, RoutedEventArgs e)
         {
             IsDelayed = true;
             timer?.Stop();

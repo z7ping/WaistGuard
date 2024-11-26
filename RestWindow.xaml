@@ -4,30 +4,62 @@
         Title="休息时间" 
         WindowStyle="None" 
         WindowState="Maximized" 
-        Topmost="True"
-        KeyDown="Window_KeyDown">
-    <Grid Background="#A0E0E0">
-        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-            <Label x:Name="CountdownLabel" 
-                   Content="05:00" 
-                   FontSize="72" 
-                   HorizontalAlignment="Center"
-                   Margin="0,0,0,20"/>
+        AllowsTransparency="True"
+        Background="#F0F0F0"
+        Topmost="True">
+    <Window.Resources>
+        <DropShadowEffect x:Key="WindowShadow" 
+                         BlurRadius="10" 
+                         ShadowDepth="0" 
+                         Opacity="0.2"
+                         Color="#000000"/>
+    </Window.Resources>
+    <Border CornerRadius="8" Effect="{StaticResource WindowShadow}">
+        <Grid>
+            <!-- 标题栏 -->
+            <Grid Height="32" VerticalAlignment="Top" Background="Transparent">
+                <TextBlock Text="休息时间" 
+                          VerticalAlignment="Center" 
+                          Margin="12,0,0,0"/>
+            </Grid>
             
-            <TextBlock x:Name="TipsText"
-                      Text="长时间的疲劳容易导致错误和失误..."
-                      FontSize="24"
-                      TextWrapping="Wrap"
-                      MaxWidth="800"
-                      TextAlignment="Center"
-                      Margin="0,0,0,20"/>
+            <!-- 内容区域 -->
+            <Grid Margin="20,32,20,20">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <TextBlock Text="护腰神器提醒您：休息结束时间"
+                              FontSize="28"
+                              FontWeight="Bold"
+                              Foreground="#EC4141"
+                              HorizontalAlignment="Center"
+                              Margin="0,0,0,30"/>
+                    
+                    <Label x:Name="CountdownLabel" 
+                           Content="05:00" 
+                           FontSize="72" 
+                           HorizontalAlignment="Center"
+                           Margin="0,0,0,20"
+                           Foreground="#EC4141"/>
+                    
+                    <TextBlock x:Name="TipsText"
+                              Text="长时间的疲劳容易导致错误和失误..."
+                              FontSize="24"
+                              TextWrapping="Wrap"
+                              MaxWidth="800"
+                              Height="100"
+                              MinHeight="100"
+                              TextAlignment="Center"
+                              VerticalAlignment="Center"
+                              Margin="0,0,0,20"/>
 
-            <Button x:Name="StopButton"
-                    Content="停止休息(测试)"
-                    Width="200"
-                    Height="40"
-                    Cursor="Hand"
-                    Click="StopButton_Click"/>
-        </StackPanel>
-    </Grid>
+                    <Button x:Name="StopButton"
+                            Content="停止休息(测试)"
+                            Width="200"
+                            Height="40"
+                            Cursor="Hand"
+                            Style="{StaticResource NormalButtonStyle}"
+                            Click="StopButton_Click"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
 </Window> 

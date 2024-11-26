@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using System.Windows.Media.Effects;
 using Microsoft.Win32;
 using Hardcodet.Wpf.TaskbarNotification;
 using System.Windows.Input;
@@ -31,6 +32,10 @@ namespace WaistGuard
             InitializeComponent();
             InitializeTimers();
             LoadSettings();
+            
+            // 直接设置字体大小
+            WorkTimeLabel.FontSize = 24;
+            WorkTimeLabel.FontFamily = new FontFamily("Microsoft YaHei");
             
             this.Closing += MainWindow_Closing;
             InitializeTrayIcon();
@@ -61,21 +66,7 @@ namespace WaistGuard
 
                 if (remainingSeconds <= 30 && !isPreResting)
                 {
-                    isPreResting = true;
-                    var preRestWindow = new PreRestWindow();
-                    preRestWindow.Closed += (s, args) =>
-                    {
-                        if (preRestWindow.IsDelayed)
-                        {
-                            startTime = startTime.AddMinutes(3);
-                            isPreResting = false;
-                        }
-                        else
-                        {
-                            ShowRestWindow();
-                        }
-                    };
-                    preRestWindow.Show();
+                    ShowPreRestWindow();
                 }
                 else if (remainingSeconds <= 0)
                 {
@@ -87,7 +78,9 @@ namespace WaistGuard
         private void DisplayTimer_Tick(object? sender, EventArgs e)
         {
             var elapsed = DateTime.Now - startTime;
-            WorkTimeLabel.Content = $"已工作时长：{elapsed.Minutes}分钟:{elapsed.Seconds}秒";
+            var minutes = Math.Max(0, elapsed.Minutes);
+            var seconds = Math.Max(0, elapsed.Seconds);
+            WorkTimeLabel.Content = $"已工作时长：{minutes}分钟:{seconds}秒";
         }
 
         private void ShowRestWindow()
@@ -118,14 +111,157 @@ namespace WaistGuard
 
         private void RestartTimer_Click(object sender, RoutedEventArgs e)
         {
+            // 重置所有状态
             startTime = DateTime.Now;
+            isResting = false;
+            isPreResting = false;
+            
+            // 停止并重启工作计时器
             workTimer?.Stop();
             workTimer?.Start();
+            
+            // 停止并重启显示计时器
+            displayTimer?.Stop();
+            displayTimer?.Start();
+            
+            // 关闭所有可能打开的窗口
+            if (restWindow != null)
+            {
+                restWindow.Close();
+                restWindow = null;
+            }
         }
 
         private void About_Click(object sender, RoutedEventArgs e)
         {
-            MessageBox.Show("护腰使者 v1.0\n\n为您的健康保驾护航！\n\nPowered by 程序员七平\n\n联系方式：扫码关注微信公众号：\n\n", "关于", MessageBoxButton.OK, MessageBoxImage.Information);
+            var aboutWindow = new Window
+            {
+                Title = "关于",
+                Width = 450,
+                Height = 350,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
+                WindowStyle = WindowStyle.None,
+                AllowsTransparency = true,
+                Background = Brushes.White,
+                BorderThickness = new Thickness(1),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(225, 225, 225))
+            };
+
+            var mainGrid = new Grid();
+
+            // 添加阴影效果
+            var shadowEffect = new DropShadowEffect
+            {
+                BlurRadius = 10,
+                ShadowDepth = 0,
+                Opacity = 0.2,
+                Color = Colors.Black
+            };
+
+            var border = new Border
+            {
+                CornerRadius = new CornerRadius(8),
+                Effect = shadowEffect
+            };
+
+            var contentGrid = new Grid();
+
+            // 标题栏
+            var titleBar = new Grid { Height = 32, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent };
+            titleBar.MouseLeftButtonDown += (s, args) => 
+            {
+                if (args.LeftButton == MouseButtonState.Pressed)
+                {
+                    aboutWindow.DragMove();
+                }
+            };
+
+            var titleText = new TextBlock
+            {
+                Text = "关于",
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(12, 0, 0, 0)
+            };
+
+            var closeButton = new Button
+            {
+                Content = "✕",
+                Width = 46,
+                Height = 32,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Style = Application.Current.Resources["CloseButtonStyle"] as Style  // 使用全局定义的关闭按钮样式
+            };
+            closeButton.Click += (s, args) => aboutWindow.Close();
+
+            titleBar.Children.Add(titleText);
+            titleBar.Children.Add(closeButton);
+
+            // 内容区域
+            var contentPanel = new StackPanel { Margin = new Thickness(20, 32, 20, 20) };
+
+            var aboutText = new TextBlock
+            {
+                Text = "护腰使者 v1.0\n\n为您的健康保驾护航！\n\nPowered by 程序员七平\n\n联系方式：扫码关注微信公众号：",
+                TextWrapping = TextWrapping.Wrap,
+                TextAlignment = TextAlignment.Center,
+                Margin = new Thickness(0, 0, 0, 20),
+                FontSize = 14
+            };
+            contentPanel.Children.Add(aboutText);
+
+            // 添加二维码图片
+            try
+            {
+                var qrCodeImage = new Image
+                {
+                    Source = new BitmapImage(new Uri("pack://application:,,,/Resources/qrcode_for_weyoung.jpg", UriKind.Absolute)),
+                    Width = 120,
+                    Height = 120,
+                    HorizontalAlignment = HorizontalAlignment.Center
+                };
+                contentPanel.Children.Add(qrCodeImage);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"加载二维码图片失败: {ex.Message}", "警告", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+
+            contentGrid.Children.Add(titleBar);
+            contentGrid.Children.Add(contentPanel);
+            border.Child = contentGrid;
+            mainGrid.Children.Add(border);
+            aboutWindow.Content = mainGrid;
+
+            aboutWindow.ShowDialog();
+        }
+
+        private Style CreateCloseButtonStyle()
+        {
+            var style = new Style(typeof(Button));
+            var template = new ControlTemplate(typeof(Button));
+            var border = new FrameworkElementFactory(typeof(Border));
+            border.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(BackgroundProperty));
+            
+            var contentPresenter = new FrameworkElementFactory(typeof(ContentPresenter));
+            contentPresenter.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            contentPresenter.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+            
+            border.AppendChild(contentPresenter);
+            template.VisualTree = border;
+
+            var mouseOverTrigger = new Trigger { Property = IsMouseOverProperty, Value = true };
+            mouseOverTrigger.Setters.Add(new Setter(BackgroundProperty, new SolidColorBrush(Color.FromRgb(236, 65, 65))));
+            mouseOverTrigger.Setters.Add(new Setter(ForegroundProperty, Brushes.White));
+
+            var pressedTrigger = new Trigger { Property = Button.IsPressedProperty, Value = true };
+            pressedTrigger.Setters.Add(new Setter(BackgroundProperty, new SolidColorBrush(Color.FromRgb(215, 53, 53))));
+            pressedTrigger.Setters.Add(new Setter(ForegroundProperty, Brushes.White));
+
+            style.Triggers.Add(mouseOverTrigger);
+            style.Triggers.Add(pressedTrigger);
+            style.Setters.Add(new Setter(TemplateProperty, template));
+
+            return style;
         }
 
         private void Exit_Click(object sender, RoutedEventArgs e)
@@ -147,7 +283,7 @@ namespace WaistGuard
                 var iconPath = "pack://application:,,,/Resources/icon.ico";
                 notifyIcon.IconSource = new System.Windows.Media.Imaging.BitmapImage(new Uri(iconPath));
                 
-                // 添加双击命令
+                // 添加双命令
                 notifyIcon.DoubleClickCommand = new RelayCommand(() => {
                     this.Show();
                     this.WindowState = WindowState.Normal;
@@ -156,39 +292,61 @@ namespace WaistGuard
 
                 // 设置托盘图标的菜单
                 var contextMenu = new System.Windows.Controls.ContextMenu();
-                contextMenu.Items.Add(new System.Windows.Controls.MenuItem 
+                contextMenu.Background = Brushes.White;
+
+                // 修改菜单项样式
+                var menuItemStyle = new Style(typeof(MenuItem));
+                menuItemStyle.Setters.Add(new Setter(MenuItem.BackgroundProperty, Brushes.White));
+                menuItemStyle.Setters.Add(new Setter(MenuItem.ForegroundProperty, Brushes.Black));
+                menuItemStyle.Setters.Add(new Setter(MenuItem.PaddingProperty, new Thickness(10, 5, 10, 5)));
+                menuItemStyle.Setters.Add(new Setter(MenuItem.MarginProperty, new Thickness(0)));
+                menuItemStyle.Setters.Add(new Setter(MenuItem.BorderThicknessProperty, new Thickness(0)));
+                menuItemStyle.Setters.Add(new Setter(MenuItem.IconProperty, null));  // 移除图标
+
+                // 添加鼠标悬停效果
+                var trigger = new Trigger { Property = IsMouseOverProperty, Value = true };
+                trigger.Setters.Add(new Setter(BackgroundProperty, new SolidColorBrush(Color.FromRgb(230, 230, 230))));
+                menuItemStyle.Triggers.Add(trigger);
+
+                contextMenu.Items.Add(new MenuItem 
                 { 
                     Header = "显示主窗口",
                     Command = new RelayCommand(() => {
                         this.Show();
                         this.WindowState = WindowState.Normal;
                         this.Activate();
-                    })
+                    }),
+                    Style = Application.Current.Resources["MenuItemStyle"] as Style
                 });
-                contextMenu.Items.Add(new System.Windows.Controls.MenuItem 
+                contextMenu.Items.Add(new MenuItem 
                 { 
                     Header = "立即休息",
-                    Command = new RelayCommand(() => ShowRestWindow())
+                    Command = new RelayCommand(() => ShowPreRestWindow(true)),
+                    Style = Application.Current.Resources["MenuItemStyle"] as Style
                 });
-                contextMenu.Items.Add(new System.Windows.Controls.MenuItem 
+                contextMenu.Items.Add(new MenuItem 
                 { 
                     Header = "重新计时",
-                    Command = new RelayCommand(() => RestartTimer_Click(null, null))
+                    Command = new RelayCommand(() => RestartTimer_Click(null, null)),
+                    Style = Application.Current.Resources["MenuItemStyle"] as Style
                 });
-                contextMenu.Items.Add(new System.Windows.Controls.MenuItem 
+                contextMenu.Items.Add(new MenuItem 
                 { 
                     Header = "设置",
-                    Command = new RelayCommand(ShowSettings)
+                    Command = new RelayCommand(ShowSettings),
+                    Style = Application.Current.Resources["MenuItemStyle"] as Style
                 });
-                contextMenu.Items.Add(new System.Windows.Controls.MenuItem 
+                contextMenu.Items.Add(new MenuItem 
                 { 
                     Header = "关于",
-                    Command = new RelayCommand(() => About_Click(null, null))
+                    Command = new RelayCommand(() => About_Click(null, null)),
+                    Style = Application.Current.Resources["MenuItemStyle"] as Style
                 });
-                contextMenu.Items.Add(new System.Windows.Controls.MenuItem 
+                contextMenu.Items.Add(new MenuItem 
                 { 
                     Header = "退出",
-                    Command = new RelayCommand(() => Exit_Click(null, null))
+                    Command = new RelayCommand(() => Exit_Click(null, null)),
+                    Style = Application.Current.Resources["MenuItemStyle"] as Style
                 });
 
                 notifyIcon.ContextMenu = contextMenu;
@@ -204,24 +362,60 @@ namespace WaistGuard
             var settingsWindow = new Window
             {
                 Title = "设置",
-                Width = 600,
-                Height = 550,
+                Width = 650,
+                Height = 500,
                 WindowStartupLocation = WindowStartupLocation.CenterScreen,
-                ResizeMode = ResizeMode.NoResize,
-                Icon = new BitmapImage(new Uri("pack://application:,,,/Resources/icon.ico"))
+                WindowStyle = WindowStyle.None,
+                AllowsTransparency = true,
+                Background = Brushes.White,
+                BorderThickness = new Thickness(1),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(225, 225, 225))
             };
 
             var mainGrid = new Grid();
+            mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });  // 添加标题栏行
             mainGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
+            // 添加标题栏
+            var titleBar = new Grid { Height = 32, Background = Brushes.Transparent };
+            titleBar.MouseLeftButtonDown += (s, args) => 
+            {
+                if (args.LeftButton == MouseButtonState.Pressed)
+                {
+                    settingsWindow.DragMove();
+                }
+            };
+
+            var titleText = new TextBlock
+            {
+                Text = "设置",
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(12, 0, 0, 0)
+            };
+
+            var closeButton = new Button
+            {
+                Content = "✕",
+                Width = 46,
+                Height = 32,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Style = Application.Current.Resources["CloseButtonStyle"] as Style
+            };
+            closeButton.Click += (s, args) => settingsWindow.Close();
+
+            titleBar.Children.Add(titleText);
+            titleBar.Children.Add(closeButton);
+            Grid.SetRow(titleBar, 0);
+            mainGrid.Children.Add(titleBar);
+
             // 内容区域
-            var contentGrid = new Grid { Margin = new Thickness(20) };
+            var contentGrid = new Grid { Margin = new Thickness(20, 5, 20, 5) };
             contentGrid.RowDefinitions.Clear();  // 清除现有的行定义
             contentGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });  // 基本设置标题
             contentGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });  // 工作时长
             contentGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });  // 休息时长
-            contentGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });  // 开机自启动
+            contentGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });  // 机自启动
             contentGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });  // 提示信息标题
             contentGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });  // 提示信息文本框
 
@@ -246,9 +440,8 @@ namespace WaistGuard
             var workLabel = new Label 
             { 
                 Content = "工作时长(分钟):", 
-                Margin = new Thickness(5),
                 HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Center  // 添加垂直居中对齐
+                Style = Application.Current.Resources["CommonLabel"] as Style
             };
             Grid.SetRow(workLabel, 1);
             Grid.SetColumn(workLabel, 0);
@@ -258,7 +451,7 @@ namespace WaistGuard
             { 
                 Text = workDuration.ToString(), 
                 Width = 100,
-                Height = 24,
+                Height = 30,
                 Margin = new Thickness(5),
                 VerticalContentAlignment = VerticalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -273,9 +466,8 @@ namespace WaistGuard
             var breakLabel = new Label 
             { 
                 Content = "休息时长(分钟):", 
-                Margin = new Thickness(5),
                 HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Center  // 添加垂直居中对齐
+                Style = Application.Current.Resources["CommonLabel"] as Style
             };
             Grid.SetRow(breakLabel, 2);
             Grid.SetColumn(breakLabel, 0);
@@ -285,7 +477,7 @@ namespace WaistGuard
             { 
                 Text = breakDuration.ToString(), 
                 Width = 100,
-                Height = 24,
+                Height = 30,
                 Margin = new Thickness(5),
                 VerticalContentAlignment = VerticalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -300,9 +492,8 @@ namespace WaistGuard
             var autoStartLabel = new Label 
             { 
                 Content = "开机自启动:", 
-                Margin = new Thickness(5),
                 HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Center  // 添加垂直居中对齐
+                Style = Application.Current.Resources["CommonLabel"] as Style
             };
             Grid.SetRow(autoStartLabel, 3);
             Grid.SetColumn(autoStartLabel, 0);
@@ -312,7 +503,7 @@ namespace WaistGuard
             { 
                 IsChecked = autoStart,
                 Width = 40,
-                Height = 20,
+                Height = 24,
                 Margin = new Thickness(5),
                 Style = CreateToggleButtonStyle(),
                 HorizontalAlignment = HorizontalAlignment.Left,
@@ -323,7 +514,7 @@ namespace WaistGuard
             Grid.SetColumn(autoStartToggle, 1);
             contentGrid.Children.Add(autoStartToggle);
 
-            // 在基本设置区域添加二维码图片和提示文字
+            // 在基本设置域添加二维码图片和提示文字
             try
             {
                 var qrCodePanel = new StackPanel
@@ -364,10 +555,10 @@ namespace WaistGuard
             // 分组：提示信息
             var tipsHeader = new TextBlock 
             { 
-                Text = "休息提示信息",
+                Text = "休息提示语",
                 FontSize = 16,
                 FontWeight = FontWeights.Bold,
-                Margin = new Thickness(0, 20, 0, 10)
+                Margin = new Thickness(0, 5, 0, 5)
             };
             Grid.SetRow(tipsHeader, 4);  // 放在第5行
             Grid.SetColumn(tipsHeader, 0);
@@ -382,8 +573,8 @@ namespace WaistGuard
                 TextWrapping = TextWrapping.Wrap,
                 AcceptsReturn = true,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Height = 180, 
-                MaxHeight = 180,
+                Height = 200, 
+                MaxHeight = 200,
                 Cursor = Cursors.IBeam
             };
             Grid.SetRow(tipsTextBox, 5);  // 放在第6行
@@ -391,10 +582,10 @@ namespace WaistGuard
             Grid.SetColumnSpan(tipsTextBox, 2);
             contentGrid.Children.Add(tipsTextBox);
 
-            Grid.SetRow(contentGrid, 0);
+            Grid.SetRow(contentGrid, 1);
             mainGrid.Children.Add(contentGrid);
 
-            // 底部按钮区域
+            // 底部按区域
             var buttonPanel = new StackPanel 
             { 
                 Orientation = Orientation.Horizontal,
@@ -408,7 +599,8 @@ namespace WaistGuard
                 Width = 80,
                 Height = 30,
                 Margin = new Thickness(0, 0, 10, 0),
-                Cursor = Cursors.Hand  // 添加手型光标
+                Style = Application.Current.Resources["NormalButtonStyle"] as Style,  // 使用普通按钮样式
+                Cursor = Cursors.Hand
             };
             saveButton.Click += (s, e) => 
             {
@@ -452,12 +644,13 @@ namespace WaistGuard
                 Content = "取消",
                 Width = 80,
                 Height = 30,
-                Cursor = Cursors.Hand  // 添加手型光标
+                Style = Application.Current.Resources["NormalButtonStyle"] as Style,  // 使用普通按钮样式
+                Cursor = Cursors.Hand
             };
             cancelButton.Click += (s, e) => settingsWindow.Close();
             buttonPanel.Children.Add(cancelButton);
 
-            Grid.SetRow(buttonPanel, 1);
+            Grid.SetRow(buttonPanel, 2);
             mainGrid.Children.Add(buttonPanel);
 
             settingsWindow.Content = mainGrid;
@@ -504,6 +697,47 @@ namespace WaistGuard
             style.Setters.Add(new Setter(TemplateProperty, template));
 
             return style;
+        }
+
+        private void DragWindow(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (e.LeftButton == System.Windows.Input.MouseButtonState.Pressed)
+            {
+                DragMove();
+            }
+        }
+
+        private void CloseWindow(object sender, RoutedEventArgs e)
+        {
+            this.Hide();
+        }
+
+        private void ShowPreRestWindow(bool isManual = false)
+        {
+            isPreResting = true;
+            var preRestWindow = new PreRestWindow(isManual);
+            preRestWindow.Closed += (s, args) =>
+            {
+                if (!preRestWindow.IsDelayed)  // 不是延迟，��示休息窗口
+                {
+                    ShowRestWindow();
+                }
+                else  // 是延迟，启动3分钟计时器
+                {
+                    var delayTimer = new DispatcherTimer
+                    {
+                        Interval = TimeSpan.FromMinutes(3)
+                    };
+                    delayTimer.Tick += (sender, e) =>
+                    {
+                        delayTimer.Stop();
+                        isPreResting = false;  // 重置标志，允许显示预休息窗口
+                        ShowPreRestWindow(false);  // 3分钟后重新显示预休息窗口
+                    };
+                    delayTimer.Start();
+                }
+            };
+            preRestWindow.Show();
         }
     }
 

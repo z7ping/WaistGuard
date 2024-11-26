@@ -23,6 +23,31 @@ namespace WaistGuard
         private int currentTipIndex = 0;
         private DispatcherTimer? tipsTimer;
 
+        [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+        private static extern IntPtr SetWindowsHookEx(int idHook, LowLevelKeyboardProc lpfn, IntPtr hMod, uint dwThreadId);
+
+        [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool UnhookWindowsHookEx(IntPtr hhk);
+
+        [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+        private static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
+
+        private delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);
+        private static LowLevelKeyboardProc _proc = HookCallback;
+        private static IntPtr _hookID = IntPtr.Zero;
+
+        private const int WH_KEYBOARD_LL = 13;
+
+        private static IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+        {
+            if (nCode >= 0)
+            {
+                return (IntPtr)1; // 屏蔽所有键盘输入
+            }
+            return CallNextHookEx(_hookID, nCode, wParam, lParam);
+        }
+
         public RestWindow(int restMinutes)
         {
             InitializeComponent();
@@ -45,6 +70,19 @@ namespace WaistGuard
             tipsTimer.Start();
 
             TipsText.Text = DefaultTips[0];
+
+            // 安装键盘钩子
+            _hookID = SetWindowsHookEx(WH_KEYBOARD_LL, _proc, IntPtr.Zero, 0);
+            
+            this.Closed += (s, e) => 
+            {
+                // 移除键盘钩子
+                if (_hookID != IntPtr.Zero)
+                {
+                    UnhookWindowsHookEx(_hookID);
+                    _hookID = IntPtr.Zero;
+                }
+            };
         }
 
         private void Timer_Tick(object? sender, EventArgs e)
@@ -54,6 +92,12 @@ namespace WaistGuard
             if (remainingTime.TotalSeconds <= 0)
             {
                 timer?.Stop();
+                // 移除键盘钩子
+                if (_hookID != IntPtr.Zero)
+                {
+                    UnhookWindowsHookEx(_hookID);
+                    _hookID = IntPtr.Zero;
+                }
                 RestCompleted?.Invoke(this, EventArgs.Empty);
                 this.Close();
                 return;
@@ -65,29 +109,6 @@ namespace WaistGuard
         private void UpdateCountdownDisplay()
         {
             CountdownLabel.Content = $"{remainingTime.Minutes:D2}:{remainingTime.Seconds:D2}";
-        }
-
-        private void Window_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
-        {
-            e.Handled = true;  // 阻止所有键盘输入
-            
-            // 禁用常用的系统快捷键
-            if (e.Key == Key.System && e.SystemKey == Key.F4)  // 禁用 Alt+F4
-            {
-                e.Handled = true;
-            }
-            else if (e.Key == Key.Escape)  // 禁用 ESC
-            {
-                e.Handled = true;
-            }
-            else if (e.Key == Key.Tab)  // 禁用 Tab
-            {
-                e.Handled = true;
-            }
-            else if (e.Key == Key.System && e.SystemKey == Key.Tab)  // 禁用 Alt+Tab
-            {
-                e.Handled = true;
-            }
         }
 
         protected override void OnSourceInitialized(EventArgs e)
@@ -110,6 +131,12 @@ namespace WaistGuard
         private void StopButton_Click(object sender, RoutedEventArgs e)
         {
             timer?.Stop();
+            // 移除键盘钩子
+            if (_hookID != IntPtr.Zero)
+            {
+                UnhookWindowsHookEx(_hookID);
+                _hookID = IntPtr.Zero;
+            }
             RestCompleted?.Invoke(this, EventArgs.Empty);
             this.Close();
         }

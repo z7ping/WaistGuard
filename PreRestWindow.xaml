@@ -3,21 +3,51 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="即将休息" Height="200" Width="350"
         WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="White"
+        BorderThickness="1"
+        BorderBrush="#E1E1E1"
         Topmost="True">
-    <Grid Margin="20">
-        <StackPanel VerticalAlignment="Center">
-            <TextBlock x:Name="CountdownText"
-                      Text="即将开始休息：30秒"
-                      FontSize="24"
-                      HorizontalAlignment="Center"
-                      Margin="0,0,0,20"/>
+    <Window.Resources>
+        <DropShadowEffect x:Key="WindowShadow" 
+                         BlurRadius="10" 
+                         ShadowDepth="0" 
+                         Opacity="0.2"
+                         Color="#000000"/>
+    </Window.Resources>
+    <Border CornerRadius="8" Effect="{StaticResource WindowShadow}">
+        <Grid>
+            <!-- 标题栏 -->
+            <Grid Height="32" VerticalAlignment="Top" Background="Transparent" MouseLeftButtonDown="DragWindow">
+                <TextBlock Text="即将休息" 
+                          VerticalAlignment="Center" 
+                          Margin="12,0,0,0"/>
+                <Button Content="✕" 
+                        Width="46" Height="32"
+                        HorizontalAlignment="Right"
+                        Style="{StaticResource CloseButtonStyle}"
+                        Click="CloseWindow"/>
+            </Grid>
             
-            <Button x:Name="DelayButton"
-                   Content="延迟3分钟"
-                   Width="120"
-                   Height="30"
-                   Cursor="Hand"
-                   Click="DelayButton_Click"/>
-        </StackPanel>
-    </Grid>
+            <!-- 内容区域 -->
+            <Grid Margin="20,32,20,20">
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="CountdownText"
+                              Text="即将开始休息：30秒"
+                              FontSize="24"
+                              HorizontalAlignment="Center"
+                              Margin="0,0,0,20"/>
+                    
+                    <Button x:Name="DelayButton"
+                           Content="延迟3分钟"
+                           Width="120"
+                           Height="30"
+                           Cursor="Hand"
+                           Style="{StaticResource NormalButtonStyle}"
+                           Click="DelayButton_Click"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
 </Window> 
